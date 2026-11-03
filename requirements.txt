@@ -1,0 +1,7 @@
+# PyTorch (CUDA) telepítése külön, a GPU-hoz illő indexről:
+#   pip install torch torchvision --index-url https://download.pytorch.org/whl/cu126
+ultralytics>=8.3
+opencv-python>=4.9
+numpy
+huggingface_hub
+tqdm
