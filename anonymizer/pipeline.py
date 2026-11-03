@@ -28,6 +28,7 @@ class Options:
     crf: int = 20
     keep_audio: bool = True
     save_boxes: bool = False
+    fps: float | None = None     # nyers .h264-nél a konténer nem ad valódi fps-t: kézi felülírás
 
 
 def _detect_all(src: Path, detectors: Detectors, batch: int, total: int):
@@ -48,7 +49,7 @@ def _detect_all(src: Path, detectors: Detectors, batch: int, total: int):
 def process_video(src: Path, dst: Path, detectors: Detectors, opt: Options) -> dict:
     src, dst = Path(src), Path(dst)
     info = probe(src)
-    fps = info.fps
+    fps = opt.fps or info.fps
 
     all_dets = _detect_all(src, detectors, opt.batch, info.frames)
     n = len(all_dets)

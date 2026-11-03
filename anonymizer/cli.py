@@ -42,6 +42,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--pad-before-seconds", type=float, default=0.2)
     p.add_argument("--encoder", default="auto", help="ffmpeg videókódoló (alap: auto = h264_nvenc, ha elérhető, különben libx264)")
     p.add_argument("--crf", type=int, default=20, help="minőség (kisebb = jobb, alap: 20)")
+    p.add_argument("--fps", type=float, default=None,
+                   help="kimeneti fps felülírása (nyers .h264-nél kötelező pontosítani, a ffmpeg 25-öt feltételez)")
     p.add_argument("--no-audio", action="store_true", help="a hangsáv elhagyása")
     p.add_argument("--save-boxes", action="store_true", help="a kitakart dobozok mentése <kimenet>.boxes.json fájlba")
     p.add_argument("--overwrite", action="store_true", help="meglévő kimenet felülírása (alap: kihagyás)")
@@ -94,7 +96,7 @@ def main(argv=None) -> int:
         style=args.style, margin_plate=args.margin_plate, margin_face=args.margin_face, batch=args.batch,
         gap_seconds=args.gap_seconds, pad_after_seconds=args.pad_after_seconds,
         pad_before_seconds=args.pad_before_seconds, encoder=args.encoder, crf=args.crf,
-        keep_audio=not args.no_audio, save_boxes=args.save_boxes,
+        keep_audio=not args.no_audio, save_boxes=args.save_boxes, fps=args.fps,
     )
 
     failures = 0
