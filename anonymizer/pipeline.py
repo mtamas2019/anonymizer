@@ -16,7 +16,8 @@ from .video_io import VideoWriter, probe, read_frames
 
 @dataclass
 class Options:
-    style: str = "fill"
+    style_plate: str = "fill"    # rendszám: tömör kitöltés (visszafejthetetlen)
+    style_face: str = "blur"     # arc és fej-tartalék: elmosás
     margin_plate: float = 0.2    # a doboz méretének hányadával nagyobb takarás (rendszám)
     margin_face: float = 0.45    # az arc-doboz szűk (profilból, haj/fül nélkül), ezért nagyobb margó
     margin_head: float = 0.1     # a fej-tartalék doboz eleve bő
@@ -64,12 +65,13 @@ def process_video(src: Path, dst: Path, detectors: Detectors, opt: Options) -> d
     )
 
     margins = {PLATE: opt.margin_plate, FACE: opt.margin_face, HEAD: opt.margin_head}
+    styles = {PLATE: opt.style_plate, FACE: opt.style_face, HEAD: opt.style_face}
     written = 0
     with VideoWriter(src, dst, info.width, info.height, fps, opt.encoder, opt.crf, opt.keep_audio) as w:
         for fi, frame in enumerate(tqdm(read_frames(src), total=n, desc="  kitakarás", unit="kocka", leave=False)):
             if fi >= n:
                 break
-            w.write(apply_masks(frame, boxes[fi], opt.style, margins))
+            w.write(apply_masks(frame, boxes[fi], styles, margins))
             written += 1
     if written != n:
         raise RuntimeError(f"Eltérő képkockaszám a két menetben ({written} != {n}): {src}")

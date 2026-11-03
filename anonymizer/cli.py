@@ -20,12 +20,16 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("-o", "--output", type=Path, required=True,
                    help="kimeneti fájl (egy bemenetnél) vagy mappa (mappa bemenetnél)")
     p.add_argument("--recursive", action="store_true", help="mappa bemenetnél almappák bejárása is")
-    p.add_argument("--style", choices=STYLES, default="fill",
-                   help="kitakarás módja (alap: fill = tömör fekete, visszafejthetetlen)")
+    p.add_argument("--style", choices=STYLES, default=None,
+                   help="kitakarás módja mindenre (felülírja a --style-plate és --style-face értékét)")
+    p.add_argument("--style-plate", choices=STYLES, default="fill",
+                   help="rendszám kitakarása (alap: fill = tömör fekete, visszafejthetetlen)")
+    p.add_argument("--style-face", choices=STYLES, default="blur",
+                   help="arc/fej kitakarása (alap: blur)")
     p.add_argument("--margin-plate", type=float, default=0.2, help="rendszám-doboz bővítése a méret arányában (alap: 0.2)")
     p.add_argument("--margin-face", type=float, default=0.45, help="arc-doboz bővítése a méret arányában (alap: 0.45)")
-    p.add_argument("--conf-plate", type=float, default=0.3,
-                   help="rendszám-küszöb (alap: 0.3; alacsonyabb = több rendszám, de több téves találat)")
+    p.add_argument("--conf-plate", type=float, default=0.4,
+                   help="rendszám-küszöb (alap: 0.4; alacsonyabb = több rendszám, de több téves találat)")
     p.add_argument("--conf-face", type=float, default=0.3,
                    help="arc-küszöb (alap: 0.3; alacsonyabb = több arc, de több zaj: plakátok, foltok)")
     p.add_argument("--imgsz", type=int, default=1280, help="inferencia-felbontás (alap: 1280)")
@@ -94,7 +98,8 @@ def main(argv=None) -> int:
         head_fallback=args.head_fallback,
     )
     opt = Options(
-        style=args.style, margin_plate=args.margin_plate, margin_face=args.margin_face, batch=args.batch,
+        style_plate=args.style or args.style_plate, style_face=args.style or args.style_face,
+        margin_plate=args.margin_plate, margin_face=args.margin_face, batch=args.batch,
         gap_seconds=args.gap_seconds, pad_after_seconds=args.pad_after_seconds,
         pad_before_seconds=args.pad_before_seconds, encoder=args.encoder, crf=args.crf,
         keep_audio=not args.no_audio, save_boxes=args.save_boxes, fps=args.fps,

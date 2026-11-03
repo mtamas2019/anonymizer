@@ -9,7 +9,7 @@ Offline batch feldolgozás, GPU-n, magas recall-ra hangolva.
    Opcionálisan tiling (`--tile N`) a kis/távoli célokra, és fej-tartalék (`--head-fallback`).
 2. **Stabilizálás**: IoU-alapú tracker, a detektor-kimaradások interpolációval kitöltve, a trackek
    elején és végén perzisztencia (nincs villogás / takaratlan képkocka).
-3. **Kitakarás** (2. menet): alapból tömör fekete kitöltés (visszafejthetetlen); `--style blur|pixel` is elérhető.
+3. **Kitakarás** (2. menet): a rendszám alapból tömör fekete kitöltés (visszafejthetetlen, `--style-plate`), az arc/fej elmosás (`--style-face blur`); `--style fill|blur|pixel` mindkettőt felülírja.
 4. **Kódolás**: ffmpeg (NVENC, ha elérhető, különben libx264), az **eredeti hangsávval**.
    A metaadatokat (pl. GPS, készülékinfó) szándékosan **nem** másolja át.
 
@@ -56,7 +56,7 @@ python -m anonymizer videok/ -o out/ --recursive
 python -m anonymizer input.mp4 -o out/x.mp4 --tile 2 --head-fallback --conf-plate 0.15
 ```
 
-Fontosabb kapcsolók: `--style fill|blur|pixel`, `--conf-plate` (alap: 0.3), `--conf-face` (alap: 0.35), `--imgsz` (alap: 1280),
+Fontosabb kapcsolók: `--style-plate` / `--style-face` (`fill|blur|pixel`, alap: fill / blur), `--style` (mindkettő), `--conf-plate` (alap: 0.4), `--conf-face` (alap: 0.3), `--imgsz` (alap: 1280),
 `--tile`, `--head-fallback`, `--margin-plate`, `--margin-face`, `--device`, `--batch`, `--gap-seconds`,
 `--encoder`, `--crf`, `--no-audio`, `--save-boxes`, `--overwrite`. Teljes lista: `python -m anonymizer --help`.
 

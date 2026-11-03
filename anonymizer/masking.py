@@ -39,23 +39,28 @@ def _pixelate(roi: np.ndarray) -> np.ndarray:
     return cv2.resize(small, (w, h), interpolation=cv2.INTER_NEAREST)
 
 
-def apply_masks(frame: np.ndarray, boxes, style: str = "fill", margins: dict[str, float] | float = 0.2) -> np.ndarray:
+def apply_masks(frame: np.ndarray, boxes, style: str | dict[str, str] = "fill",
+                margins: dict[str, float] | float = 0.2) -> np.ndarray:
     """A képkockán helyben kitakarja a megadott dobozokat. Visszaadja a képkockát.
 
-    `boxes`: (x1, y1, x2, y2[, fajta]) elemek; `margins`: fajtánkénti (plate/face/head) vagy közös margó.
+    `boxes`: (x1, y1, x2, y2[, fajta]) elemek; `margins` és `style`: fajtánkénti (plate/face/head)
+    dict vagy közös érték.
     """
-    if style not in STYLES:
-        raise ValueError(f"Ismeretlen stílus: {style}")
+    styles = style.values() if isinstance(style, dict) else [style]
+    for s in styles:
+        if s not in STYLES:
+            raise ValueError(f"Ismeretlen stílus: {s}")
     height, width = frame.shape[:2]
     for box in boxes:
         kind = box[4] if len(box) > 4 else None
         margin = margins.get(kind, 0.2) if isinstance(margins, dict) else margins
+        style_k = style.get(kind, "fill") if isinstance(style, dict) else style
         x1, y1, x2, y2 = expand_box(box, margin, width, height)
         if x2 <= x1 or y2 <= y1:
             continue
-        if style == "fill":
+        if style_k == "fill":
             frame[y1:y2, x1:x2] = 0
         else:
             roi = frame[y1:y2, x1:x2]
-            frame[y1:y2, x1:x2] = _blur(roi) if style == "blur" else _pixelate(roi)
+            frame[y1:y2, x1:x2] = _blur(roi) if style_k == "blur" else _pixelate(roi)
     return frame
