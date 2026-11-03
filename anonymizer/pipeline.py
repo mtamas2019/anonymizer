@@ -21,9 +21,9 @@ class Options:
     margin_face: float = 0.45    # az arc-doboz szűk (profilból, haj/fül nélkül), ezért nagyobb margó
     margin_head: float = 0.1     # a fej-tartalék doboz eleve bő
     batch: int = 4
-    gap_seconds: float = 0.5     # ennyi ideig áthidaljuk a detektor-kimaradást
-    pad_after_seconds: float = 0.4   # track vége utáni tartás
-    pad_before_seconds: float = 0.2  # track eleje előtti visszamenőleges takarás
+    gap_seconds: float = 0.3     # ennyi ideig áthidaljuk a detektor-kimaradást
+    pad_after_seconds: float = 0.2   # track vége utáni tartás
+    pad_before_seconds: float = 0.1  # track eleje előtti visszamenőleges takarás
     encoder: str = "auto"
     crf: int = 20
     keep_audio: bool = True

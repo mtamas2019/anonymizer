@@ -24,9 +24,10 @@ def build_parser() -> argparse.ArgumentParser:
                    help="kitakarás módja (alap: fill = tömör fekete, visszafejthetetlen)")
     p.add_argument("--margin-plate", type=float, default=0.2, help="rendszám-doboz bővítése a méret arányában (alap: 0.2)")
     p.add_argument("--margin-face", type=float, default=0.45, help="arc-doboz bővítése a méret arányában (alap: 0.45)")
-    p.add_argument("--conf", type=float, default=0.2, help="detektálási küszöb rendszámra és arcra (alap: 0.2)")
-    p.add_argument("--conf-plate", type=float, default=None, help="rendszám-küszöb (felülírja --conf-ot)")
-    p.add_argument("--conf-face", type=float, default=None, help="arc-küszöb (felülírja --conf-ot)")
+    p.add_argument("--conf-plate", type=float, default=0.3,
+                   help="rendszám-küszöb (alap: 0.3; alacsonyabb = több rendszám, de több téves találat)")
+    p.add_argument("--conf-face", type=float, default=0.3,
+                   help="arc-küszöb (alap: 0.3; alacsonyabb = több arc, de több zaj: plakátok, foltok)")
     p.add_argument("--imgsz", type=int, default=1280, help="inferencia-felbontás (alap: 1280)")
     p.add_argument("--tile", type=int, default=1,
                    help="N>1: a képkockát NxN átfedő csempére bontva is detektál (kis/távoli célokra, lassabb)")
@@ -37,9 +38,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--batch", type=int, default=4, help="képkockák száma egy inferenciában (alap: 4)")
     p.add_argument("--plate-model", type=Path, default=None, help="egyedi rendszám-modell (.pt)")
     p.add_argument("--face-model", type=Path, default=None, help="egyedi arc-modell (.pt)")
-    p.add_argument("--gap-seconds", type=float, default=0.5, help="kimaradás-áthidalás másodpercben (alap: 0.5)")
-    p.add_argument("--pad-after-seconds", type=float, default=0.4)
-    p.add_argument("--pad-before-seconds", type=float, default=0.2)
+    p.add_argument("--gap-seconds", type=float, default=0.3, help="kimaradás-áthidalás másodpercben (alap: 0.3)")
+    p.add_argument("--pad-after-seconds", type=float, default=0.2)
+    p.add_argument("--pad-before-seconds", type=float, default=0.1)
     p.add_argument("--encoder", default="auto", help="ffmpeg videókódoló (alap: auto = h264_nvenc, ha elérhető, különben libx264)")
     p.add_argument("--crf", type=int, default=20, help="minőség (kisebb = jobb, alap: 20)")
     p.add_argument("--fps", type=float, default=None,
@@ -87,8 +88,8 @@ def main(argv=None) -> int:
         device = int(device)
     detectors = Detectors(
         plate_model=plate_model, face_model=face_model,
-        conf_plate=args.conf_plate if args.conf_plate is not None else args.conf,
-        conf_face=args.conf_face if args.conf_face is not None else args.conf,
+        conf_plate=args.conf_plate,
+        conf_face=args.conf_face,
         imgsz=args.imgsz, device=device, half=args.half, tile=args.tile,
         head_fallback=args.head_fallback,
     )

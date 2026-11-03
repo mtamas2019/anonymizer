@@ -6,13 +6,19 @@ import cv2
 import numpy as np
 
 STYLES = ("fill", "blur", "pixel")
+MIN_PAD_FRAC = 0.003
 
 
 def expand_box(box, margin: float, width: int, height: int):
-    """A dobozt a méretének `margin` arányában mindenfelé megnöveli, képre vágva."""
+    """A dobozt a méretének `margin` arányában mindenfelé megnöveli, képre vágva.
+
+    Minimális pixel-margó is van (a kép szélességének ~0,3%-a): a pár pixeles, távoli
+    célok detektált doboza pontatlan, ott az arányos margó kevés lenne.
+    """
     x1, y1, x2, y2 = box[:4]
     w, h = x2 - x1, y2 - y1
-    mx, my = w * margin, h * margin
+    min_pad = MIN_PAD_FRAC * width
+    mx, my = max(w * margin, min_pad), max(h * margin, min_pad)
     x1 = int(max(0, np.floor(x1 - mx)))
     y1 = int(max(0, np.floor(y1 - my)))
     x2 = int(min(width, np.ceil(x2 + mx)))

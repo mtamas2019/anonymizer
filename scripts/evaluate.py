@@ -9,7 +9,7 @@ Két mód:
               Kézi ellenőrzéshez/gyors összehasonlításhoz való.
 
 Címke-formátum (JSON):
-  {"frames": {"12": [[x1, y1, x2, y2, "plate"], [x1, y1, x2, y2, "face"]], ...}}
+  {"frames": {"12": [[x1, y1, x2, y2, "plate"], [x1, y1, x2, y2, "face", 0.87]], ...}}  (a 6. elem, a conf, opcionális)
 
 Használat:
   python scripts/evaluate.py pseudo-gt samples/x.mp4 -o samples/x.gt.json
@@ -42,7 +42,9 @@ def cmd_recall(args) -> int:
         canvas = np.zeros((h, w), dtype=bool)
         for b in pboxes.get(fi, []):
             canvas[b[1]:b[3], b[0]:b[2]] = True
-        for x1, y1, x2, y2, kind in items:
+        for x1, y1, x2, y2, kind, *rest in items:
+            if rest and rest[0] < args.gt_conf:  # pszeudo-címkénél: csak a biztos találatok számítanak
+                continue
             x1, y1, x2, y2 = (int(round(v)) for v in (x1, y1, x2, y2))
             x1, y1, x2, y2 = max(0, x1), max(0, y1), min(w, x2), min(h, y2)
             if x2 <= x1 or y2 <= y1:
@@ -87,7 +89,7 @@ def cmd_pseudo_gt(args) -> int:
         nonlocal buf
         for (i, _), d in zip(buf, det.detect([f for _, f in buf])):
             if d:
-                frames_out[str(i)] = [[*x.box, x.kind] for x in d]
+                frames_out[str(i)] = [[*x.box, x.kind, round(x.conf, 3)] for x in d]
         buf = []
 
     for i, f in enumerate(read_frames(Path(args.video))):
@@ -111,6 +113,8 @@ def main() -> int:
     r.add_argument("boxes", help="az anonymizer --save-boxes által írt .boxes.json")
     r.add_argument("--min-cover", type=float, default=0.9, help="a címke ekkora része legyen takarva (alap: 0.9)")
     r.add_argument("--target", type=float, default=0.99, help="elvárt recall (a kilépési kódhoz)")
+    r.add_argument("--gt-conf", type=float, default=0.4,
+                   help="a címkék (conf-ot tartalmazó pszeudo-GT) minimális biztonsága (alap: 0.4); az alacsony conf-ú találatok főleg téves pozitívok")
     r.add_argument("--show-missed", type=int, default=10)
     r.set_defaults(fn=cmd_recall)
     g = sub.add_parser("pseudo-gt", help="pszeudo-címkék generálása érzékeny beállításokkal")

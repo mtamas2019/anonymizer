@@ -45,3 +45,31 @@ def test_long_gap_not_bridged():
     dets = [[_moving(f)] if f < 10 or f >= 50 else [] for f in range(n)]
     out = stabilize(dets, max_gap=5, pad_before=0, pad_after=0)
     assert not out[30]
+
+
+def test_single_low_conf_face_is_dropped_but_confident_kept():
+    n = 10
+    noisy = [[Detection(50, 50, 90, 100, 0.4, "face")] if f == 4 else [] for f in range(n)]
+    assert not any(stabilize(noisy, max_gap=3, pad_before=1, pad_after=1))
+    sure = [[Detection(50, 50, 90, 100, 0.8, "face")] if f == 4 else [] for f in range(n)]
+    assert stabilize(sure, max_gap=3, pad_before=1, pad_after=1)[4]
+
+
+def test_padding_does_not_grow_box():
+    n = 30
+    dets = [[Detection(100 + 4 * f, 200, 160 + 12 * f // 3 + 4 * f, 230 + f, 0.9, "plate")] if f < 10 else []
+            for f in range(n)]
+    out = stabilize(dets, max_gap=5, pad_before=0, pad_after=4)
+    last = dets[9][0]
+    for f in range(10, 14):
+        for b in out[f]:
+            assert (b[2] - b[0]) <= (last.x2 - last.x1) + 1e-6  # a méret nem nő
+
+
+def test_different_sized_neighbours_are_not_linked():
+    n = 12
+    small = Detection(100, 100, 130, 115, 0.9, "plate")
+    big = Detection(105, 100, 205, 150, 0.9, "plate")  # átfedő, de 6x akkora
+    dets = [[small] if f < 4 else ([big] if f >= 8 else []) for f in range(n)]
+    out = stabilize(dets, max_gap=6, pad_before=0, pad_after=0)
+    assert not out[6]  # nincs "átmorfolt" doboz a két objektum között

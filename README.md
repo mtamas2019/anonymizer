@@ -53,10 +53,10 @@ python -m anonymizer input.mp4 -o out/input_anon.mp4
 python -m anonymizer videok/ -o out/ --recursive
 
 # még nagyobb recall: csempézés + fej-tartalék + alacsonyabb küszöb
-python -m anonymizer input.mp4 -o out/x.mp4 --tile 2 --head-fallback --conf 0.15
+python -m anonymizer input.mp4 -o out/x.mp4 --tile 2 --head-fallback --conf-plate 0.15
 ```
 
-Fontosabb kapcsolók: `--style fill|blur|pixel`, `--conf`, `--conf-plate`, `--conf-face`, `--imgsz` (alap: 1280),
+Fontosabb kapcsolók: `--style fill|blur|pixel`, `--conf-plate` (alap: 0.3), `--conf-face` (alap: 0.35), `--imgsz` (alap: 1280),
 `--tile`, `--head-fallback`, `--margin-plate`, `--margin-face`, `--device`, `--batch`, `--gap-seconds`,
 `--encoder`, `--crf`, `--no-audio`, `--save-boxes`, `--overwrite`. Teljes lista: `python -m anonymizer --help`.
 
@@ -83,6 +83,6 @@ pip install pytest && python -m pytest -q tests
 
 - 100%-os recall AI-val nem garantálható. Jogi (GDPR) felhasználásnál a kimenetet emberi szúrópróbával ellenőrizni kell.
 - A detektorok profilból, takarva, távolról látszó arcokat/rendszámokat kihagyhatnak; ilyenkor segít a
-  `--tile`, a `--head-fallback`, az alacsonyabb `--conf` és a nagyobb `--margin-face`.
+  `--tile`, a `--head-fallback`, az alacsonyabb `--conf-plate`/`--conf-face` és a nagyobb `--margin-face`.
 - Az AGPL-3.0 licencű rendszám-modell és az Ultralytics (AGPL-3.0) licenckövetelményeit kereskedelmi
   felhasználásnál ellenőrizni kell.
