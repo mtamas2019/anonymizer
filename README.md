@@ -8,6 +8,7 @@ Offline batch processing on the GPU, tuned for high recall.
 1. **Detection** (pass 1): a license plate detector and a face detector (Ultralytics YOLO) on every frame.
    Optionally tiling (`--tile N`) for small/distant targets, and a head fallback (`--head-fallback`).
    Plate boxes that are huge or upright (buildings, signs, lamps) are discarded as false positives.
+   So are squarish, saturated red boxes (lit tail lamps).
    Plates are masked only on a detected vehicle (car, motorcycle, bus, truck); `--no-vehicle-check` turns this off
    (a plate on a vehicle the detector misses, or on a trailer, may otherwise stay visible).
 2. **Stabilization**: an IoU-based tracker fills detector dropouts by interpolation and adds persistence at the

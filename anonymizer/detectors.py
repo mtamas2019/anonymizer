@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Sequence
 
+import cv2
 import numpy as np
 import torch
 from torchvision.ops import nms
@@ -29,6 +30,16 @@ def plausible_plate(w: float, h: float, width: int, height: int) -> bool:
     mert az erősen oldalról látszó valódi rendszám is ilyen.
     """
     return w >= 0.9 * h and w <= 0.2 * width and h <= 0.08 * height
+
+
+def looks_like_lamp(crop: np.ndarray) -> bool:
+    """Közel négyzetes, erősen telített piros doboz: világító hátsó lámpa, nem rendszám."""
+    h, w = crop.shape[:2]
+    if h == 0 or w == 0 or w >= 1.4 * h:
+        return False
+    hue, sat, val = cv2.split(cv2.cvtColor(crop, cv2.COLOR_BGR2HSV))
+    red = ((hue <= 10) | (hue >= 170)) & (sat > 120) & (val > 90)
+    return float(red.mean()) > 0.15
 
 
 def on_vehicle(box, vehicles, slack: float = 0.1) -> bool:
@@ -190,6 +201,9 @@ class Detectors:
                     if m.kind == PLATE:
                         height, width = frames[fi].shape[:2]
                         if not plausible_plate(row[2] - row[0], row[3] - row[1], width, height):
+                            continue
+                        x1, y1, x2, y2 = (max(0, int(v)) for v in row[:4])
+                        if looks_like_lamp(frames[fi][y1:y2, x1:x2]):
                             continue
                     if m.kind == HEAD:
                         row = self._head_from_person(row)
