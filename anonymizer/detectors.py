@@ -20,6 +20,14 @@ DEFAULT_PERSON_MODEL = "yolo11m.pt"  # COCO; az Ultralytics automatikusan letöl
 PLATE, FACE, HEAD = "plate", "face", "head"
 
 
+def plausible_plate(w: float, h: float, width: int, height: int) -> bool:
+    """Rendszám-doboznak hihető méret és alak? Az óriás és az álló formájú találatok tévesek
+    (épület, tábla, lámpa), nagy bizonyossággal is. A közel négyzetes dobozt megtartjuk,
+    mert az erősen oldalról látszó valódi rendszám is ilyen.
+    """
+    return w >= 0.9 * h and w <= 0.2 * width and h <= 0.1 * height
+
+
 @dataclass
 class Detection:
     x1: float
@@ -161,6 +169,10 @@ class Detectors:
                     keep = nms(torch.from_numpy(arr[:, :4]), torch.from_numpy(arr[:, 4]), 0.5).numpy()
                     arr = arr[keep]
                 for row in arr:
+                    if m.kind == PLATE:
+                        height, width = frames[fi].shape[:2]
+                        if not plausible_plate(row[2] - row[0], row[3] - row[1], width, height):
+                            continue
                     if m.kind == HEAD:
                         row = self._head_from_person(row)
                     all_dets[fi].append(Detection(*map(float, row[:5]), m.kind))
