@@ -43,6 +43,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--batch", type=int, default=4, help="képkockák száma egy inferenciában (alap: 4)")
     p.add_argument("--plate-model", type=Path, default=None, help="egyedi rendszám-modell (.pt)")
     p.add_argument("--face-model", type=Path, default=None, help="egyedi arc-modell (.pt)")
+    p.add_argument("--vehicle-model", type=Path, default=None, help="egyedi jármű-modell (COCO osztályok, .pt)")
+    p.add_argument("--vehicle-check", action=argparse.BooleanOptionalAction, default=True,
+                   help="rendszám takarása csak járművön (alap: be); kevesebb téves doboz")
     p.add_argument("--gap-seconds", type=float, default=0.3, help="kimaradás-áthidalás másodpercben (alap: 0.3)")
     p.add_argument("--pad-after-seconds", type=float, default=0.2)
     p.add_argument("--pad-before-seconds", type=float, default=0.1)
@@ -81,7 +84,7 @@ def main(argv=None) -> int:
         return 1
 
     # a nehéz importok (torch, ultralytics) csak itt, hogy a --help gyors maradjon
-    from .detectors import DEFAULT_FACE_MODEL, DEFAULT_PLATE_MODEL, Detectors
+    from .detectors import DEFAULT_FACE_MODEL, DEFAULT_PLATE_MODEL, DEFAULT_VEHICLE_MODEL, Detectors
     from .pipeline import Options, process_video
 
     plate_model = args.plate_model or DEFAULT_PLATE_MODEL
@@ -98,7 +101,8 @@ def main(argv=None) -> int:
         conf_plate=args.conf_plate,
         conf_face=args.conf_face,
         imgsz=args.imgsz, device=device, half=args.half, tile=args.tile,
-        head_fallback=args.head_fallback,
+        head_fallback=args.head_fallback, vehicle_check=args.vehicle_check,
+        vehicle_model=args.vehicle_model or DEFAULT_VEHICLE_MODEL,
     )
     opt = Options(
         style_plate=args.style or args.style_plate, style_face=args.style or args.style_face,

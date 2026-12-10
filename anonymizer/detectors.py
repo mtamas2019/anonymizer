@@ -17,6 +17,9 @@ DEFAULT_PLATE_MODEL = MODELS_DIR / "plate_yolo11l.pt"
 DEFAULT_FACE_MODEL = MODELS_DIR / "face_yolo11x.pt"
 DEFAULT_PERSON_MODEL = "yolo11m.pt"  # COCO; az Ultralytics automatikusan letölti
 
+DEFAULT_VEHICLE_MODEL = MODELS_DIR / "yolo11m.pt"  # COCO; az Ultralytics automatikusan letölti
+VEHICLE_CLASSES = [2, 3, 5, 7]  # COCO: autó, motor, busz, teherautó
+
 PLATE, FACE, HEAD = "plate", "face", "head"
 
 
@@ -26,6 +29,16 @@ def plausible_plate(w: float, h: float, width: int, height: int) -> bool:
     mert az erősen oldalról látszó valódi rendszám is ilyen.
     """
     return w >= 0.9 * h and w <= 0.2 * width and h <= 0.08 * height
+
+
+def on_vehicle(box, vehicles, slack: float = 0.1) -> bool:
+    """Igaz, ha a doboz közepe valamelyik (kissé megnövelt) jármű-dobozba esik."""
+    cx, cy = (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
+    return any(
+        x1 - slack * (x2 - x1) <= cx <= x2 + slack * (x2 - x1)
+        and y1 - slack * (y2 - y1) <= cy <= y2 + slack * (y2 - y1)
+        for x1, y1, x2, y2 in vehicles
+    )
 
 
 @dataclass
@@ -108,6 +121,9 @@ class Detectors:
         head_fallback: bool = False,
         person_model=DEFAULT_PERSON_MODEL,
         conf_person: float = 0.3,
+        vehicle_check: bool = True,
+        vehicle_model=DEFAULT_VEHICLE_MODEL,
+        conf_vehicle: float = 0.15,  # alacsony: inkább maradjon téves doboz, mint takaratlan rendszám
     ):
         if device is None:
             device = 0 if torch.cuda.is_available() else "cpu"
@@ -121,6 +137,8 @@ class Detectors:
         if head_fallback:
             self.models.append(_Model(person_model, HEAD, conf_person, imgsz, device, half, classes=[0]))
         self._tile_cache: dict[tuple[int, int], list] = {}
+        self.vehicles = (_Model(vehicle_model, "vehicle", conf_vehicle, imgsz, device, half,
+                                classes=VEHICLE_CLASSES) if vehicle_check else None)
 
     def _crops(self, frame: np.ndarray):
         """A teljes képkocka + (ha tile>1) a tile-ok; (kép, x-eltolás, y-eltolás)."""
@@ -176,4 +194,19 @@ class Detectors:
                     if m.kind == HEAD:
                         row = self._head_from_person(row)
                     all_dets[fi].append(Detection(*map(float, row[:5]), m.kind))
+        if self.vehicles:
+            self._drop_off_vehicle(all_dets, crops, owners)
         return all_dets
+
+    def _drop_off_vehicle(self, all_dets, crops, owners):
+        """A nem járművön lévő rendszám-találatok eldobása (tábla, korlát, ablak...)."""
+        wanted = {fi for fi, ds in enumerate(all_dets) if any(d.kind == PLATE for d in ds)}
+        idx = [i for i, (fi, _, _) in enumerate(owners) if fi in wanted]
+        if not idx:
+            return
+        boxes: dict[int, list] = {fi: [] for fi in wanted}
+        for i, arr in zip(idx, self.vehicles.run([crops[i] for i in idx])):
+            fi, ox, oy = owners[i]
+            boxes[fi] += [(r[0] + ox, r[1] + oy, r[2] + ox, r[3] + oy) for r in arr]
+        for fi in wanted:
+            all_dets[fi] = [d for d in all_dets[fi] if d.kind != PLATE or on_vehicle(d.box, boxes[fi])]

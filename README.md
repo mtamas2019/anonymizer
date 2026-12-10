@@ -8,6 +8,8 @@ Offline batch processing on the GPU, tuned for high recall.
 1. **Detection** (pass 1): a license plate detector and a face detector (Ultralytics YOLO) on every frame.
    Optionally tiling (`--tile N`) for small/distant targets, and a head fallback (`--head-fallback`).
    Plate boxes that are huge or upright (buildings, signs, lamps) are discarded as false positives.
+   Plates are masked only on a detected vehicle (car, motorcycle, bus, truck); `--no-vehicle-check` turns this off
+   (a plate on a vehicle the detector misses, or on a trailer, may otherwise stay visible).
 2. **Stabilization**: an IoU-based tracker fills detector dropouts by interpolation and adds persistence at the
    start and end of each track (no flickering, no unmasked frames).
 3. **Masking** (pass 2): by default plates get a solid black fill (irreversible, `--style-plate`) and faces/heads
@@ -22,9 +24,10 @@ Offline batch processing on the GPU, tuned for high recall.
 |---|---|---|---|---|
 | License plates | `plate_yolo11l.pt` | YOLOv11 large | `morsetechlab/yolov11-license-plate-detection` | AGPL-3.0 |
 | Faces | `face_yolo11x.pt` | YOLOv11 extra-large | `AdamCodd/YOLOv11x-face-detection` | Apache-2.0 |
+| Vehicle check (on by default) | `yolo11m.pt` | YOLOv11 medium (COCO: car, motorcycle, bus, truck) | Ultralytics, downloaded automatically | AGPL-3.0 |
 | Head fallback (`--head-fallback` only) | `yolo11m.pt` | YOLOv11 medium (COCO, person class) | Ultralytics, downloaded automatically | AGPL-3.0 |
 
-The first two are the defaults; you can replace them with `--plate-model` / `--face-model`.
+The first three are used by default; you can replace them with `--plate-model` / `--face-model` / `--vehicle-model`.
 
 ## Installation
 
