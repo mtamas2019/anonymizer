@@ -28,6 +28,7 @@ class Options:
     encoder: str = "auto"
     crf: int = 20
     keep_audio: bool = True
+    keep_metadata: bool = False
     save_boxes: bool = False
     fps: float | None = None     # nyers .h264-nél a konténer nem ad valódi fps-t: kézi felülírás
 
@@ -67,7 +68,8 @@ def process_video(src: Path, dst: Path, detectors: Detectors, opt: Options) -> d
     margins = {PLATE: opt.margin_plate, FACE: opt.margin_face, HEAD: opt.margin_head}
     styles = {PLATE: opt.style_plate, FACE: opt.style_face, HEAD: opt.style_face}
     written = 0
-    with VideoWriter(src, dst, info.width, info.height, fps, opt.encoder, opt.crf, opt.keep_audio) as w:
+    with VideoWriter(src, dst, info.width, info.height, fps, opt.encoder, opt.crf, opt.keep_audio,
+                     opt.keep_metadata) as w:
         for fi, frame in enumerate(tqdm(read_frames(src), total=n, desc="  kitakarás", unit="kocka", leave=False)):
             if fi >= n:
                 break

@@ -11,7 +11,8 @@ Offline batch feldolgozás, GPU-n, magas recall-ra hangolva.
    elején és végén perzisztencia (nincs villogás / takaratlan képkocka).
 3. **Kitakarás** (2. menet): a rendszám alapból tömör fekete kitöltés (visszafejthetetlen, `--style-plate`), az arc/fej elmosás (`--style-face blur`); `--style fill|blur|pixel` mindkettőt felülírja.
 4. **Kódolás**: ffmpeg (NVENC, ha elérhető, különben libx264), az **eredeti hangsávval**.
-   A metaadatokat (pl. GPS, készülékinfó) szándékosan **nem** másolja át.
+   A metaadatokat (pl. GPS, készülékinfó) alapból **nem** másolja át; `--keep-metadata` kapcsolóval igen
+   (a külön adatsávban tárolt GPS-nyomvonalat így sem).
 
 ## Telepítés
 
@@ -58,9 +59,9 @@ python -m anonymizer input.mp4 -o out/x.mp4 --tile 2 --head-fallback --conf-plat
 
 Fontosabb kapcsolók: `--style-plate` / `--style-face` (`fill|blur|pixel`, alap: fill / blur), `--style` (mindkettő), `--conf-plate` (alap: 0.4), `--conf-face` (alap: 0.3), `--imgsz` (alap: 1280),
 `--tile`, `--head-fallback`, `--margin-plate`, `--margin-face`, `--device`, `--batch`, `--gap-seconds`,
-`--encoder`, `--crf`, `--no-audio`, `--save-boxes`, `--overwrite`. Teljes lista: `python -m anonymizer --help`.
+`--encoder`, `--crf`, `--no-audio`, `--keep-metadata`, `--save-boxes`, `--overwrite`. Teljes lista: `python -m anonymizer --help`.
 
-Megjegyzés: a Pascal-generációs GPU-kon (pl. GTX 10xx) az FP16 (`--half`) lassabb lehet, ezért alapból FP32 fut.
+Megjegyzés: GPU-n alapból FP16 fut (RTX 5060 Ti-n kb. 1,7x gyorsabb az FP32-nél). A Pascal-generációs kártyákon (pl. GTX 10xx) az FP16 lassabb lehet, ott használd a `--no-half` kapcsolót.
 
 ## Recall mérése
 

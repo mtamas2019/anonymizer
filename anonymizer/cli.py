@@ -38,7 +38,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--head-fallback", action="store_true",
                    help="személydetektálásból becsült fejrégió is takarásra kerül (hátulról/takarva látszó fejek)")
     p.add_argument("--device", default=None, help="pl. 0, 0,1 vagy cpu (alap: első GPU, ha van)")
-    p.add_argument("--half", action="store_true", help="FP16 inferencia (Pascal GPU-n, pl. GTX 10xx, lassabb lehet)")
+    p.add_argument("--half", action=argparse.BooleanOptionalAction, default=True,
+                   help="FP16 inferencia (alap: be; Pascal GPU-n, pl. GTX 10xx, a --no-half gyorsabb lehet)")
     p.add_argument("--batch", type=int, default=4, help="képkockák száma egy inferenciában (alap: 4)")
     p.add_argument("--plate-model", type=Path, default=None, help="egyedi rendszám-modell (.pt)")
     p.add_argument("--face-model", type=Path, default=None, help="egyedi arc-modell (.pt)")
@@ -50,6 +51,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--fps", type=float, default=None,
                    help="kimeneti fps felülírása (nyers .h264-nél kötelező pontosítani, a ffmpeg 25-öt feltételez)")
     p.add_argument("--no-audio", action="store_true", help="a hangsáv elhagyása")
+    p.add_argument("--keep-metadata", action="store_true",
+                   help="a bemenet konténer-metaadatainak (dátum, GPS helyadat) átvétele a kimenetbe")
     p.add_argument("--save-boxes", action="store_true", help="a kitakart dobozok mentése <kimenet>.boxes.json fájlba")
     p.add_argument("--overwrite", action="store_true", help="meglévő kimenet felülírása (alap: kihagyás)")
     return p
@@ -103,6 +106,7 @@ def main(argv=None) -> int:
         gap_seconds=args.gap_seconds, pad_after_seconds=args.pad_after_seconds,
         pad_before_seconds=args.pad_before_seconds, encoder=args.encoder, crf=args.crf,
         keep_audio=not args.no_audio, save_boxes=args.save_boxes, fps=args.fps,
+        keep_metadata=args.keep_metadata,
     )
 
     failures = 0

@@ -88,11 +88,12 @@ def pick_encoder(preferred: str = "auto") -> str:
 class VideoWriter:
     """Nyers BGR képkockák -> ffmpeg -> H.264 mp4, az eredeti hangsávval.
 
-    A metaadatokat (pl. GPS, készülékinfó) szándékosan nem másoljuk át.
+    A metaadatokat (pl. GPS, készülékinfó) csak keep_metadata esetén másoljuk át.
     """
 
     def __init__(self, src: Path, dst: Path, width: int, height: int, fps: float,
-                 encoder: str = "auto", crf: int = 20, keep_audio: bool = True):
+                 encoder: str = "auto", crf: int = 20, keep_audio: bool = True,
+                 keep_metadata: bool = False):
         if not shutil.which("ffmpeg"):
             raise RuntimeError("Az ffmpeg nincs telepítve.")
         self.dst = Path(dst)
@@ -101,7 +102,7 @@ class VideoWriter:
         audio = keep_audio and has_audio(src)
         cmd = ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
                "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{width}x{height}", "-r", f"{fps}", "-i", "-"]
-        if audio:
+        if audio or keep_metadata:
             cmd += ["-i", str(src)]
         cmd += ["-map", "0:v:0"]
         if audio:
@@ -111,7 +112,7 @@ class VideoWriter:
         else:
             cmd += ["-c:v", self.encoder, "-preset", "medium", "-crf", str(crf)]
         cmd += ["-vf", "pad=ceil(iw/2)*2:ceil(ih/2)*2",  # a yuv420p páros méretet kér
-                "-pix_fmt", "yuv420p", "-map_metadata", "-1", "-movflags", "+faststart", str(self.dst)]
+                "-pix_fmt", "yuv420p", "-map_metadata", "1" if keep_metadata else "-1", "-movflags", "+faststart", str(self.dst)]
         self.proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
 
     def write(self, frame: np.ndarray):

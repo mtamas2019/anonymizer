@@ -10,6 +10,7 @@ import numpy as np
 import torch
 from torchvision.ops import nms
 from ultralytics import YOLO
+from ultralytics.utils import DEFAULT_CFG_DICT
 
 MODELS_DIR = Path(__file__).resolve().parent.parent / "models"
 DEFAULT_PLATE_MODEL = MODELS_DIR / "plate_yolo11l.pt"
@@ -46,6 +47,13 @@ def _tiles(width: int, height: int, n: int, overlap: float = 0.25):
     return out
 
 
+def _precision(half: bool) -> dict:
+    """FP16 kapcsoló: az újabb Ultralytics `quantize=16`-ot vár, a `half` elavult."""
+    if not half:
+        return {}
+    return {"quantize": 16} if "quantize" in DEFAULT_CFG_DICT else {"half": True}
+
+
 class _Model:
     def __init__(self, path, kind: str, conf: float, imgsz: int, device, half: bool,
                  classes: list[int] | None = None):
@@ -66,7 +74,7 @@ class _Model:
         for i in range(0, len(images), chunk):
             results.extend(self.model.predict(
                 images[i:i + chunk], imgsz=self.imgsz, conf=self.conf, iou=0.6, device=self.device,
-                half=self.half, classes=self.classes, verbose=False, max_det=300,
+                classes=self.classes, verbose=False, max_det=300, **_precision(self.half),
             ))
         out = []
         for r in results:
