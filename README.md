@@ -17,7 +17,7 @@ Offline batch feldolgozás, GPU-n, magas recall-ra hangolva.
 
 ```bash
 python3 -m venv .venv && . .venv/bin/activate
-pip install torch torchvision --index-url https://download.pytorch.org/whl/cu126   # GPU-hoz illő index
+pip install torch torchvision --index-url https://download.pytorch.org/whl/cu130   # RTX 50xx; régebbi (GTX 10xx) kártyához: cu126
 pip install -r requirements.txt
 ```
 
