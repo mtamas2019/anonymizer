@@ -25,7 +25,7 @@ def plausible_plate(w: float, h: float, width: int, height: int) -> bool:
     (épület, tábla, lámpa), nagy bizonyossággal is. A közel négyzetes dobozt megtartjuk,
     mert az erősen oldalról látszó valódi rendszám is ilyen.
     """
-    return w >= 0.9 * h and w <= 0.2 * width and h <= 0.1 * height
+    return w >= 0.9 * h and w <= 0.2 * width and h <= 0.08 * height
 
 
 @dataclass
