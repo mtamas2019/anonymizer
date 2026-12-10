@@ -14,6 +14,16 @@ Offline batch feldolgozás, GPU-n, magas recall-ra hangolva.
    A metaadatokat (pl. GPS, készülékinfó) alapból **nem** másolja át; `--keep-metadata` kapcsolóval igen
    (a külön adatsávban tárolt GPS-nyomvonalat így sem).
 
+## Használt modellek
+
+| Mire | Fájl a `models/` alatt | Modell | Forrás (Hugging Face) | Licenc |
+|---|---|---|---|---|
+| Rendszám | `plate_yolo11l.pt` | YOLOv11 large | `morsetechlab/yolov11-license-plate-detection` | AGPL-3.0 |
+| Arc | `face_yolo11x.pt` | YOLOv11 extra-large | `AdamCodd/YOLOv11x-face-detection` | Apache-2.0 |
+| Fej-tartalék (csak `--head-fallback`) | `yolo11m.pt` | YOLOv11 medium (COCO, személy osztály) | Ultralytics, automatikus letöltés | AGPL-3.0 |
+
+Az első kettő az alapértelmezett; `--plate-model` / `--face-model` kapcsolóval cserélhető.
+
 ## Telepítés
 
 ```bash
