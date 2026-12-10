@@ -1,42 +1,43 @@
-# Közúti videó anonimizáló (rendszám + arc)
+# Road video anonymizer (license plates + faces)
 
-Python CLI, amely közúti videókon YOLO-alapú detektálással kitakarja a **rendszámokat** és az **arcokat**.
-Offline batch feldolgozás, GPU-n, magas recall-ra hangolva.
+A Python CLI that masks **license plates** and **faces** in road videos using YOLO-based detection.
+Offline batch processing on the GPU, tuned for high recall.
 
-## Működés
+## How it works
 
-1. **Detektálás** (1. menet): rendszám- és arcdetektor (Ultralytics YOLO) minden képkockán.
-   Opcionálisan tiling (`--tile N`) a kis/távoli célokra, és fej-tartalék (`--head-fallback`).
-2. **Stabilizálás**: IoU-alapú tracker, a detektor-kimaradások interpolációval kitöltve, a trackek
-   elején és végén perzisztencia (nincs villogás / takaratlan képkocka).
-3. **Kitakarás** (2. menet): a rendszám alapból tömör fekete kitöltés (visszafejthetetlen, `--style-plate`), az arc/fej elmosás (`--style-face blur`); `--style fill|blur|pixel` mindkettőt felülírja.
-4. **Kódolás**: ffmpeg (NVENC, ha elérhető, különben libx264), az **eredeti hangsávval**.
-   A metaadatokat (pl. GPS, készülékinfó) alapból **nem** másolja át; `--keep-metadata` kapcsolóval igen
-   (a külön adatsávban tárolt GPS-nyomvonalat így sem).
+1. **Detection** (pass 1): a license plate detector and a face detector (Ultralytics YOLO) on every frame.
+   Optionally tiling (`--tile N`) for small/distant targets, and a head fallback (`--head-fallback`).
+2. **Stabilization**: an IoU-based tracker fills detector dropouts by interpolation and adds persistence at the
+   start and end of each track (no flickering, no unmasked frames).
+3. **Masking** (pass 2): by default plates get a solid black fill (irreversible, `--style-plate`) and faces/heads
+   are blurred (`--style-face blur`); `--style fill|blur|pixel` overrides both.
+4. **Encoding**: ffmpeg (NVENC if available, otherwise libx264), keeping the **original audio track**.
+   Metadata (e.g. GPS, device info) is **not** copied by default; `--keep-metadata` copies it
+   (a GPS track stored in a separate data stream is not copied even then).
 
-## Használt modellek
+## Models used
 
-| Mire | Fájl a `models/` alatt | Modell | Forrás (Hugging Face) | Licenc |
+| Purpose | File in `models/` | Model | Source (Hugging Face) | License |
 |---|---|---|---|---|
-| Rendszám | `plate_yolo11l.pt` | YOLOv11 large | `morsetechlab/yolov11-license-plate-detection` | AGPL-3.0 |
-| Arc | `face_yolo11x.pt` | YOLOv11 extra-large | `AdamCodd/YOLOv11x-face-detection` | Apache-2.0 |
-| Fej-tartalék (csak `--head-fallback`) | `yolo11m.pt` | YOLOv11 medium (COCO, személy osztály) | Ultralytics, automatikus letöltés | AGPL-3.0 |
+| License plates | `plate_yolo11l.pt` | YOLOv11 large | `morsetechlab/yolov11-license-plate-detection` | AGPL-3.0 |
+| Faces | `face_yolo11x.pt` | YOLOv11 extra-large | `AdamCodd/YOLOv11x-face-detection` | Apache-2.0 |
+| Head fallback (`--head-fallback` only) | `yolo11m.pt` | YOLOv11 medium (COCO, person class) | Ultralytics, downloaded automatically | AGPL-3.0 |
 
-Az első kettő az alapértelmezett; `--plate-model` / `--face-model` kapcsolóval cserélhető.
+The first two are the defaults; you can replace them with `--plate-model` / `--face-model`.
 
-## Telepítés
+## Installation
 
 ```bash
 python3 -m venv .venv && . .venv/bin/activate
-pip install torch torchvision --index-url https://download.pytorch.org/whl/cu130   # RTX 50xx; régebbi (GTX 10xx) kártyához: cu126
+pip install torch torchvision --index-url https://download.pytorch.org/whl/cu130   # RTX 50xx; for older (GTX 10xx) cards: cu126
 pip install -r requirements.txt
 ```
 
-Szükséges az `ffmpeg` és az `ffprobe`.
+`ffmpeg` and `ffprobe` are required.
 
-### Modellek letöltése
+### Downloading the models
 
-A modellek nincsenek a repóban (`models/*.pt` ignorálva):
+The models are not part of the repository (`models/*.pt` is ignored):
 
 ```bash
 python - <<'EOF'
@@ -51,49 +52,52 @@ for repo, fn, out in [
 EOF
 ```
 
-Egyedi modell: `--plate-model` / `--face-model`. A `--head-fallback` a COCO `yolo11m.pt` modellt használja
-(az Ultralytics automatikusan letölti).
+Custom models: `--plate-model` / `--face-model`. `--head-fallback` uses the COCO `yolo11m.pt` model
+(Ultralytics downloads it automatically).
 
-## Használat
+## Usage
 
 ```bash
-# egy videó
+# a single video
 python -m anonymizer input.mp4 -o out/input_anon.mp4
 
-# mappa (almappákkal együtt), a kimenet ugyanazt a struktúrát követi
-python -m anonymizer videok/ -o out/ --recursive
+# a folder (including subfolders); the output mirrors the same structure
+python -m anonymizer videos/ -o out/ --recursive
 
-# még nagyobb recall: csempézés + fej-tartalék + alacsonyabb küszöb
+# even higher recall: tiling + head fallback + lower threshold
 python -m anonymizer input.mp4 -o out/x.mp4 --tile 2 --head-fallback --conf-plate 0.15
 ```
 
-Fontosabb kapcsolók: `--style-plate` / `--style-face` (`fill|blur|pixel`, alap: fill / blur), `--style` (mindkettő), `--conf-plate` (alap: 0.4), `--conf-face` (alap: 0.3), `--imgsz` (alap: 1280),
+Main options: `--style-plate` / `--style-face` (`fill|blur|pixel`, default: fill / blur), `--style` (both),
+`--conf-plate` (default: 0.4), `--conf-face` (default: 0.3), `--imgsz` (default: 1280),
 `--tile`, `--head-fallback`, `--margin-plate`, `--margin-face`, `--device`, `--batch`, `--gap-seconds`,
-`--encoder`, `--crf`, `--no-audio`, `--keep-metadata`, `--save-boxes`, `--overwrite`. Teljes lista: `python -m anonymizer --help`.
+`--encoder`, `--crf`, `--no-audio`, `--keep-metadata`, `--save-boxes`, `--overwrite`.
+Full list: `python -m anonymizer --help` (the help texts are in Hungarian).
 
-Megjegyzés: GPU-n alapból FP16 fut (RTX 5060 Ti-n kb. 1,7x gyorsabb az FP32-nél). A Pascal-generációs kártyákon (pl. GTX 10xx) az FP16 lassabb lehet, ott használd a `--no-half` kapcsolót.
+Note: FP16 is used by default on the GPU (about 1.7x faster than FP32 on an RTX 5060 Ti). On Pascal-generation
+cards (e.g. GTX 10xx) FP16 may be slower; use `--no-half` there.
 
-## Recall mérése
+## Measuring recall
 
 ```bash
 python -m anonymizer sample.mp4 -o out/sample.mp4 --save-boxes
 python scripts/evaluate.py recall sample.gt.json out/sample.boxes.json
 ```
 
-Címke-formátum: `{"frames": {"12": [[x1, y1, x2, y2, "plate"], [x1, y1, x2, y2, "face"]]}}`.
-Kézi címke hiányában `python scripts/evaluate.py pseudo-gt VIDEO -o gt.json` a legérzékenyebb beállításokkal
-generál **közelítő** címkéket (nem valódi ground truth, a modellek közös hibáit nem fogja meg).
+Label format: `{"frames": {"12": [[x1, y1, x2, y2, "plate"], [x1, y1, x2, y2, "face"]]}}`.
+Without manual labels, `python scripts/evaluate.py pseudo-gt VIDEO -o gt.json` generates **approximate** labels
+using the most sensitive settings (not true ground truth: it will not catch errors the models share).
 
-## Tesztek
+## Tests
 
 ```bash
 pip install pytest && python -m pytest -q tests
 ```
 
-## Fontos
+## Important
 
-- 100%-os recall AI-val nem garantálható. Jogi (GDPR) felhasználásnál a kimenetet emberi szúrópróbával ellenőrizni kell.
-- A detektorok profilból, takarva, távolról látszó arcokat/rendszámokat kihagyhatnak; ilyenkor segít a
-  `--tile`, a `--head-fallback`, az alacsonyabb `--conf-plate`/`--conf-face` és a nagyobb `--margin-face`.
-- Az AGPL-3.0 licencű rendszám-modell és az Ultralytics (AGPL-3.0) licenckövetelményeit kereskedelmi
-  felhasználásnál ellenőrizni kell.
+- 100% recall cannot be guaranteed with AI. For legal (GDPR) use, the output must be spot-checked by a human.
+- The detectors may miss faces/plates seen in profile, partly hidden or far away; `--tile`, `--head-fallback`,
+  lower `--conf-plate`/`--conf-face` and a larger `--margin-face` help in such cases.
+- Check the license requirements of the AGPL-3.0 license plate model and of Ultralytics (AGPL-3.0)
+  before commercial use.
